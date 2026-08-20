@@ -1,0 +1,818 @@
+<title>Ubuntu Connect</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+  /* ============ TOKENS ============ */
+  :root{
+    --paper:#ffffff;
+    --paper-tint:#f7f9fc;
+    --ink:#233753;
+    --ink-strong:#16233a;
+    --ink-soft:#54627c;
+    --line:#e4e9f1;
+    --accent:#f6921e;
+    --accent-strong:#e07f0f;
+    --accent-ink:#ffffff;
+    --panel:#233753;
+    --panel-deep:#1a2942;
+    --panel-line:rgba(255,255,255,0.14);
+    --panel-text:#ffffff;
+    --panel-soft:rgba(255,255,255,0.68);
+    --shadow: 0 20px 45px -25px rgba(22,35,58,0.35);
+    --radius-card: 18px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --paper:#0e1725;
+      --paper-tint:#131f31;
+      --ink:#eef2f8;
+      --ink-strong:#ffffff;
+      --ink-soft:#9fabc2;
+      --line:#26374f;
+      --accent:#ffab4d;
+      --accent-strong:#ffbf72;
+      --accent-ink:#1a1206;
+      --panel:#0a1220;
+      --panel-deep:#060b14;
+      --panel-line:rgba(255,255,255,0.10);
+      --panel-text:#f4f6fb;
+      --panel-soft:rgba(255,255,255,0.6);
+      --shadow: 0 20px 45px -25px rgba(0,0,0,0.6);
+    }
+  }
+  :root[data-theme="dark"]{
+    --paper:#0e1725;
+    --paper-tint:#131f31;
+    --ink:#eef2f8;
+    --ink-strong:#ffffff;
+    --ink-soft:#9fabc2;
+    --line:#26374f;
+    --accent:#ffab4d;
+    --accent-strong:#ffbf72;
+    --accent-ink:#1a1206;
+    --panel:#0a1220;
+    --panel-deep:#060b14;
+    --panel-line:rgba(255,255,255,0.10);
+    --panel-text:#f4f6fb;
+    --panel-soft:rgba(255,255,255,0.6);
+    --shadow: 0 20px 45px -25px rgba(0,0,0,0.6);
+  }
+
+  *{ box-sizing:border-box; }
+  html{ scroll-behavior:smooth; }
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink-strong);
+    font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  h1,h2,h3{ font-family:'Montserrat','Inter',system-ui,sans-serif; margin:0; text-wrap:balance; }
+  p{ margin:0; }
+  .fig-fill{ fill:var(--ink); }
+  .fig-face{ fill:var(--paper); }
+
+  /* ============ TOP BAR ============ */
+  .topbar{
+    position:fixed; inset:0 0 auto 0; z-index:40;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:16px clamp(20px,4vw,48px);
+    background:linear-gradient(to bottom, color-mix(in srgb, var(--paper) 88%, transparent), transparent);
+    pointer-events:none;
+    transition:background .3s ease;
+  }
+  .topbar-mark{ display:flex; align-items:center; gap:9px; pointer-events:auto; }
+  .topbar-mark svg{ display:block; }
+  .topbar-ink-stroke{ stroke:var(--ink); transition:stroke .3s ease; }
+  .topbar-ink-fill{ fill:var(--ink); transition:fill .3s ease; }
+  .topbar-word{ font-weight:700; font-size:14.5px; letter-spacing:0.01em; color:var(--ink-strong); transition:color .3s ease; }
+  .topbar-counter{
+    font-size:11px; font-weight:600; letter-spacing:0.14em; color:var(--ink-soft);
+    font-variant-numeric:tabular-nums; pointer-events:auto; transition:color .3s ease;
+  }
+  .topbar.on-dark{ background:linear-gradient(to bottom, color-mix(in srgb, var(--panel) 82%, transparent), transparent); }
+  .topbar.on-dark .topbar-ink-stroke{ stroke:var(--panel-text); }
+  .topbar.on-dark .topbar-ink-fill{ fill:var(--panel-text); }
+  .topbar.on-dark .topbar-word{ color:var(--panel-text); }
+  .topbar.on-dark .topbar-counter{ color:var(--panel-soft); }
+
+  /* ============ PROGRESS RAIL ============ */
+  .rail{
+    position:fixed; right:20px; top:50%; transform:translateY(-50%);
+    z-index:40; display:flex; flex-direction:column; gap:10px;
+  }
+  .rail-dot{
+    width:8px; height:8px; border-radius:50%;
+    background:var(--line); border:none; cursor:pointer; padding:0;
+    transition:background .25s ease, transform .25s ease;
+  }
+  .rail-dot.active{ background:var(--accent); transform:scale(1.35); }
+  @media (max-width:720px){ .rail{ display:none; } }
+
+  /* ============ SCENE SHELL ============ */
+  .scene{
+    position:relative;
+    min-height:100svh;
+    display:flex; align-items:center;
+    padding:110px clamp(20px,6vw,88px) 80px;
+    border-bottom:1px solid var(--line);
+  }
+  .scene.tint{ background:var(--paper-tint); }
+  .scene-grid{
+    width:100%; max-width:1180px; margin:0 auto;
+    display:grid; grid-template-columns:1fr 1fr; gap:clamp(28px,6vw,72px);
+    align-items:center;
+  }
+  .scene-grid.reverse .scene-text{ order:2; }
+  .scene-grid.reverse .scene-art{ order:1; }
+  @media (max-width:900px){
+    .scene{ padding:96px 22px 64px; }
+    .scene-grid{ grid-template-columns:1fr; }
+    .scene-grid.reverse .scene-text{ order:1; }
+    .scene-grid.reverse .scene-art{ order:2; }
+  }
+
+  .eyebrow{
+    font-size:12px; font-weight:700; letter-spacing:0.16em; text-transform:uppercase;
+    color:var(--accent-strong); margin:0 0 12px;
+  }
+  .scene-title{ font-size:clamp(26px,3.4vw,38px); font-weight:800; color:var(--ink-strong); line-height:1.15; letter-spacing:-0.01em; }
+  .scene-sub{ margin-top:16px; font-size:16px; line-height:1.65; color:var(--ink-soft); max-width:46ch; }
+  .punch{ margin-top:18px; font-size:19px; font-weight:700; color:var(--ink-strong); }
+
+  .tag-list{ list-style:none; margin:22px 0 0; padding:0; display:flex; flex-direction:column; gap:10px; }
+  .tag-list li{
+    display:flex; align-items:flex-start; gap:10px;
+    font-size:14.5px; color:var(--ink); font-weight:500; line-height:1.5;
+  }
+  .tag-list li::before{
+    content:""; flex:none; width:7px; height:7px; margin-top:7px; border-radius:50%;
+    background:var(--accent);
+  }
+
+  .scene-art{ position:relative; display:flex; align-items:center; justify-content:center; }
+  .scene-art svg{ width:100%; height:auto; max-width:480px; display:block; }
+
+  /* ============ REVEAL ANIMATION ============ */
+  .reveal{ opacity:0; transform:translateY(22px); transition:opacity .7s cubic-bezier(.16,1,.3,1), transform .7s cubic-bezier(.16,1,.3,1); }
+  .reveal.d1{ transition-delay:.08s; }
+  .reveal.d2{ transition-delay:.18s; }
+  .reveal.d3{ transition-delay:.28s; }
+  .reveal.d4{ transition-delay:.38s; }
+  .in-view.reveal{ opacity:1; transform:translateY(0); }
+
+  @media (prefers-reduced-motion: reduce){
+    .reveal{ transition:none; opacity:1; transform:none; }
+    *{ animation:none !important; }
+    .constellation-line, .trend-path{ stroke-dashoffset:0; }
+    .bar{ transform:scaleY(1); }
+    .thought, .receipt-float, .token-pop{ opacity:1; transform:none; }
+  }
+
+  /* ============ HERO ============ */
+  .hero-scene{ padding-top:130px; }
+  .hero-kicker{ font-size:13px; font-weight:700; letter-spacing:0.18em; text-transform:uppercase; color:var(--accent-strong); }
+  .hero-headline{
+    margin-top:14px; font-size:clamp(34px,6vw,64px); font-weight:800; line-height:1.06;
+    letter-spacing:-0.02em; color:var(--ink-strong);
+  }
+  .hero-headline em{ font-style:normal; color:var(--accent); }
+  .hero-sub{ margin-top:20px; font-size:17px; line-height:1.7; color:var(--ink-soft); max-width:48ch; }
+  .hero-cta{
+    margin-top:30px; display:inline-flex; align-items:center; gap:9px;
+    background:var(--accent); color:var(--accent-ink); border:none;
+    font:600 14.5px 'Inter',sans-serif; padding:13px 22px 13px 24px;
+    border-radius:14px 14px 14px 4px; cursor:pointer;
+    box-shadow:0 14px 30px -14px color-mix(in srgb, var(--accent) 70%, transparent);
+    transition:transform .2s ease, box-shadow .2s ease;
+  }
+  .hero-cta:hover{ transform:translateY(-2px); box-shadow:0 18px 34px -14px color-mix(in srgb, var(--accent) 75%, transparent); }
+  .hero-cta svg{ animation:bob 1.6s ease-in-out infinite; }
+  @keyframes bob{ 0%,100%{ transform:translateY(0);} 50%{ transform:translateY(4px);} }
+
+  .constellation-line{ stroke:var(--ink); stroke-width:1.3; opacity:.28; fill:none; stroke-dasharray:220; stroke-dashoffset:220; }
+  .in-view .constellation-line{ animation:draw 1.3s ease forwards; }
+  .constellation-line:nth-child(1){ animation-delay:.15s !important; }
+  .constellation-line:nth-child(2){ animation-delay:.28s !important; }
+  .constellation-line:nth-child(3){ animation-delay:.41s !important; }
+  .constellation-line:nth-child(4){ animation-delay:.54s !important; }
+  .constellation-line:nth-child(5){ animation-delay:.67s !important; }
+  @keyframes draw{ to{ stroke-dashoffset:0; } }
+  .mini-person{ transform-origin:center; animation:mini-bob 4.5s ease-in-out infinite; }
+  .mini-person.p2{ animation-delay:.4s; } .mini-person.p3{ animation-delay:.8s; }
+  .mini-person.p4{ animation-delay:1.2s; } .mini-person.p5{ animation-delay:1.6s; }
+  @keyframes mini-bob{ 0%,100%{ transform:translateY(0);} 50%{ transform:translateY(-4px);} }
+  .core-mark{ transform-box:fill-box; transform-origin:center; animation:core-pulse 3.2s ease-in-out infinite; }
+  @keyframes core-pulse{ 0%,100%{ transform:scale(1);} 50%{ transform:scale(1.06);} }
+
+  /* ============ PROBLEM ============ */
+  .cluster-label{ font:600 11.5px 'Inter',sans-serif; fill:var(--ink-soft); letter-spacing:.02em; }
+  .dash-link{ stroke:var(--ink-soft); stroke-width:1.4; stroke-dasharray:5 5; opacity:.55; fill:none; }
+  .hr-halo{ animation:halo-pulse 2.6s ease-in-out infinite; transform-box:fill-box; transform-origin:center; }
+  @keyframes halo-pulse{ 0%,100%{ opacity:.18; transform:scale(1);} 50%{ opacity:.4; transform:scale(1.14);} }
+  .idle-figure{ animation:idle-sway 5s ease-in-out infinite; transform-box:fill-box; transform-origin:bottom center; }
+  .idle-figure.f2{ animation-delay:.6s; } .idle-figure.f3{ animation-delay:1.2s; }
+  @keyframes idle-sway{ 0%,100%{ transform:rotate(0deg);} 50%{ transform:rotate(1.2deg);} }
+
+  /* ============ ORBIT ============ */
+  .orbit-stage{ width:100%; max-width:400px; aspect-ratio:1; position:relative; }
+  .orbit-core{
+    position:absolute; inset:38%; border-radius:50%;
+    background:var(--panel); box-shadow:var(--shadow);
+    display:flex; align-items:center; justify-content:center;
+    color:var(--panel-text); text-align:center; font:700 13px 'Montserrat',sans-serif; letter-spacing:.01em;
+    line-height:1.2; padding:6%; overflow:hidden;
+    z-index:2;
+  }
+  .orbit-ring{ position:absolute; inset:0; animation:spin 42s linear infinite; }
+  @media (prefers-reduced-motion: reduce){ .orbit-ring{ animation:none; } }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+  .orbit-item{ position:absolute; top:50%; left:50%; width:0; height:0; }
+  .orbit-item-inner{
+    position:absolute; transform:translate(-50%,-50%); animation:counter-spin 42s linear infinite;
+    display:flex; flex-direction:column; align-items:center; gap:6px; width:104px; text-align:center;
+  }
+  @media (prefers-reduced-motion: reduce){ .orbit-item-inner{ animation:none; } }
+  @keyframes counter-spin{ to{ transform:translate(-50%,-50%) rotate(-360deg); } }
+  .orbit-chip{
+    width:42px; height:42px; border-radius:13px 13px 13px 4px;
+    display:flex; align-items:center; justify-content:center;
+    background:var(--paper); border:1px solid var(--line); color:var(--ink-soft);
+    box-shadow:var(--shadow);
+  }
+  .orbit-item.live .orbit-chip{ background:var(--accent); color:var(--accent-ink); border-color:transparent; }
+  .orbit-item-inner span{ font-size:11.5px; font-weight:600; color:var(--ink-soft); line-height:1.25; }
+  .orbit-item.live .orbit-item-inner span{ color:var(--ink-strong); }
+  .orbit-live-tag{
+    font-size:9px; font-weight:700; letter-spacing:.08em; color:var(--accent-strong); text-transform:uppercase;
+  }
+
+  /* ============ FIONA / THABO SHARED FIGURE PARTS ============ */
+  .figure-shadow{ fill:var(--ink); opacity:.08; }
+  .prop-card{ fill:var(--paper); stroke:var(--line); stroke-width:1.2; }
+  .prop-line{ stroke:var(--line); stroke-width:2; stroke-linecap:round; }
+  .thought{ opacity:0; animation:pop-in .5s ease forwards paused; animation-delay:.5s; transform-box:fill-box; transform-origin:center; }
+  .in-view .thought{ animation-play-state:running; }
+  @keyframes pop-in{ from{ opacity:0; transform:scale(.7) translateY(6px);} to{ opacity:1; transform:scale(1) translateY(0);} }
+  .type-hand{ animation:type-bounce 1s ease-in-out infinite; transform-box:fill-box; transform-origin:50% 0%; }
+  @keyframes type-bounce{ 0%,100%{ transform:translateY(0);} 50%{ transform:translateY(2.5px);} }
+  .receipt-float{ opacity:0; animation:float-up 1s ease forwards paused; animation-delay:1.3s; }
+  .in-view .receipt-float{ animation-play-state:running; }
+  @keyframes float-up{ from{ opacity:0; transform:translateY(10px);} to{ opacity:1; transform:translateY(0);} }
+  .eye-off-pulse{ animation:eo-pulse 2.4s ease-in-out infinite; transform-origin:center; }
+  @keyframes eo-pulse{ 0%,100%{ opacity:.55;} 50%{ opacity:1;} }
+  .report-travel{ offset-path:path('M 110 172 C 160 144, 196 144, 242 168'); animation:travel 2.6s ease-in-out infinite; }
+  @keyframes travel{ 0%{ offset-distance:0%; opacity:0;} 8%{ opacity:1;} 92%{ opacity:1;} 100%{ offset-distance:100%; opacity:0;} }
+
+  .wave-arm{ transform-box:fill-box; transform-origin:50% 0%; animation:wave 1.8s ease-in-out infinite; }
+  @keyframes wave{ 0%,100%{ transform:rotate(0deg);} 25%{ transform:rotate(-18deg);} 50%{ transform:rotate(4deg);} 75%{ transform:rotate(-12deg);} }
+  .cal-highlight{ animation:cal-pulse 1.8s ease-in-out infinite; transform-box:fill-box; transform-origin:center; }
+  @keyframes cal-pulse{ 0%,100%{ opacity:.5; transform:scale(1);} 50%{ opacity:1; transform:scale(1.12);} }
+  .token-pop{ opacity:0; animation:pop-in .5s ease forwards paused; animation-delay:1.1s; transform-box:fill-box; transform-origin:center; }
+  .in-view .token-pop{ animation-play-state:running; }
+  .ring-wave{ stroke:var(--accent); fill:none; stroke-width:2; opacity:0; transform-box:fill-box; transform-origin:center; }
+  .ring-wave.rw1{ animation:ring-out 2.4s ease-out infinite; }
+  .ring-wave.rw2{ animation:ring-out 2.4s ease-out infinite; animation-delay:.8s; }
+  @keyframes ring-out{ 0%{ opacity:.65; transform:scale(.4);} 100%{ opacity:0; transform:scale(1.5);} }
+
+  /* ============ DASHBOARD ============ */
+  .bar{ transform-box:fill-box; transform-origin:bottom; transform:scaleY(0); animation:grow .8s cubic-bezier(.2,.8,.3,1) forwards paused; }
+  .in-view .bar{ animation-play-state:running; }
+  @keyframes grow{ to{ transform:scaleY(1); } }
+  .trend-path{ stroke-dasharray:340; stroke-dashoffset:340; animation:draw-trend 1.6s ease forwards paused; animation-delay:.7s; }
+  .in-view .trend-path{ animation-play-state:running; }
+  @keyframes draw-trend{ to{ stroke-dashoffset:0; } }
+  .rise-dot{ opacity:0; animation:rise 2.2s ease-in-out infinite; }
+  @keyframes rise{ 0%{ opacity:0; transform:translateY(0);} 15%{ opacity:1;} 85%{ opacity:1;} 100%{ opacity:0; transform:translateY(-64px);} }
+
+  /* ============ VALUE ============ */
+  .value-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:20px; margin-top:8px; }
+  .value-card{
+    background:var(--paper); border:1px solid var(--line); border-radius:var(--radius-card);
+    padding:22px 18px; box-shadow:var(--shadow);
+  }
+  .value-icon{
+    width:38px; height:38px; border-radius:11px 11px 11px 3px; background:var(--paper-tint);
+    display:flex; align-items:center; justify-content:center; color:var(--accent-strong); margin-bottom:14px;
+  }
+  .value-card h3{ font-size:15px; font-weight:700; color:var(--ink-strong); }
+  .value-card p{ margin-top:8px; font-size:13.5px; line-height:1.55; color:var(--ink-soft); }
+  @media (max-width:700px){ .value-grid{ grid-template-columns:1fr; } }
+
+  /* ============ CLOSING ============ */
+  .closing-scene{
+    background:radial-gradient(120% 140% at 50% 0%, var(--panel) 0%, var(--panel-deep) 78%);
+    border-bottom:none; flex-direction:column; text-align:center; gap:0;
+    padding-top:120px; padding-bottom:120px;
+  }
+  .closing-inner{ max-width:640px; margin:0 auto; display:flex; flex-direction:column; align-items:center; }
+  .unity-ring{ position:relative; width:220px; height:220px; margin-bottom:34px; }
+  .unity-dot{
+    position:absolute; top:50%; left:50%; width:30px; height:30px; margin:-15px;
+    transform:rotate(calc(var(--i) * 45deg)) translate(100px) rotate(calc(var(--i) * -45deg));
+    animation:unity-pulse 2.6s ease-in-out infinite;
+    animation-delay:calc(var(--i) * .12s);
+  }
+  @keyframes unity-pulse{ 0%,100%{ opacity:.72; transform:rotate(calc(var(--i) * 45deg)) translate(100px) rotate(calc(var(--i) * -45deg)) scale(1);} 50%{ opacity:1; transform:rotate(calc(var(--i) * 45deg)) translate(100px) rotate(calc(var(--i) * -45deg)) scale(1.18);} }
+  .unity-core{
+    position:absolute; inset:0; margin:auto; width:74px; height:74px; border-radius:50%;
+    background:var(--accent); display:flex; align-items:center; justify-content:center;
+    box-shadow:0 0 0 10px var(--panel-line);
+  }
+  .closing-eyebrow{ color:var(--accent); }
+  .closing-headline{ font-size:clamp(30px,5vw,50px); font-weight:800; color:var(--panel-text); line-height:1.15; }
+  .closing-sub{ margin-top:18px; font-size:16px; line-height:1.7; color:var(--panel-soft); max-width:46ch; }
+  .closing-final{ margin-top:26px; font-size:13px; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:var(--panel-soft); }
+  .replay-btn{
+    margin-top:34px; display:inline-flex; align-items:center; gap:8px;
+    background:transparent; color:var(--panel-text); border:1px solid var(--panel-line);
+    font:600 13.5px 'Inter',sans-serif; padding:11px 20px; border-radius:14px 14px 14px 4px; cursor:pointer;
+    transition:background .2s ease, border-color .2s ease;
+  }
+  .replay-btn:hover{ background:rgba(255,255,255,.08); border-color:rgba(255,255,255,.3); }
+</style>
+
+<div class="topbar">
+  <div class="topbar-mark">
+    <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+      <circle cx="13" cy="13" r="12" fill="none" class="topbar-ink-stroke" stroke-width="1.4" opacity=".35"/>
+      <circle cx="13" cy="7.4" r="2.6" fill="var(--accent)"/>
+      <circle cx="7.6" cy="16.6" r="2.6" class="topbar-ink-fill"/>
+      <circle cx="18.4" cy="16.6" r="2.6" class="topbar-ink-fill"/>
+    </svg>
+    <span class="topbar-word">Ubuntu Connect</span>
+  </div>
+  <span class="topbar-counter" id="counter">01 / 08</span>
+</div>
+
+<nav class="rail" id="rail" aria-label="Story progress"></nav>
+
+<main>
+
+  <!-- 1. HERO -->
+  <section class="scene hero-scene" id="s1" data-title="Opening">
+    <div class="scene-grid">
+      <div class="scene-text">
+        <p class="hero-kicker reveal">A story in eight scenes</p>
+        <h1 class="hero-headline reveal d1">“I am because <em>we</em> are.”</h1>
+        <p class="hero-sub reveal d2">
+          If GIC is committed to changing lives in the communities it serves, is it just as
+          intentional about changing the lives of its own people? That question became Ubuntu Connect.
+        </p>
+        <button class="hero-cta reveal d3" onclick="jump('s2')">
+          Watch the journey
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 4v16M6 14l6 6 6-6"/></svg>
+        </button>
+      </div>
+      <div class="scene-art reveal d2">
+        <svg viewBox="0 0 320 260">
+          <g class="constellation-line">
+            <path d="M 70 60 L 160 132"/>
+          </g>
+          <g class="constellation-line"><path d="M 250 54 L 160 132"/></g>
+          <g class="constellation-line"><path d="M 48 196 L 160 132"/></g>
+          <g class="constellation-line"><path d="M 262 202 L 160 132"/></g>
+          <g class="constellation-line"><path d="M 160 46 L 160 132"/></g>
+
+          <g class="core-mark">
+            <circle cx="160" cy="132" r="24" fill="var(--panel)"/>
+            <circle cx="160" cy="124" r="6.5" fill="var(--accent)"/>
+            <circle cx="152" cy="140" r="6.5" fill="var(--panel-text)" opacity=".9"/>
+            <circle cx="168" cy="140" r="6.5" fill="var(--panel-text)" opacity=".9"/>
+          </g>
+
+          <g class="mini-person p1" transform="translate(70,60)"><circle r="8" cy="-3" class="fig-fill"/><path d="M -10 20 Q 0 -2 10 20 Z" class="fig-fill"/></g>
+          <g class="mini-person p2" transform="translate(250,54)"><circle r="8" cy="-3" class="fig-fill"/><path d="M -10 20 Q 0 -2 10 20 Z" class="fig-fill"/></g>
+          <g class="mini-person p3" transform="translate(48,196)"><circle r="8" cy="-3" class="fig-fill"/><path d="M -10 20 Q 0 -2 10 20 Z" class="fig-fill"/></g>
+          <g class="mini-person p4" transform="translate(262,202)"><circle r="8" cy="-3" fill="var(--accent)"/><path d="M -10 20 Q 0 -2 10 20 Z" fill="var(--accent)"/></g>
+          <g class="mini-person p5" transform="translate(160,46)"><circle r="8" cy="-3" class="fig-fill"/><path d="M -10 20 Q 0 -2 10 20 Z" class="fig-fill"/></g>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. THE PROBLEM -->
+  <section class="scene tint" id="s2" data-title="The problem">
+    <div class="scene-grid">
+      <div class="scene-text">
+        <p class="eyebrow reveal">The problem</p>
+        <h2 class="scene-title reveal d1">Same commitment. Two directions.</h2>
+        <p class="scene-sub reveal d2">
+          From February to July 2026, HR listened to employees across Head&nbsp;Office, regional offices
+          and project sites. The message was consistent: people want to feel heard, informed,
+          supported and recognised. The day-to-day reality made that hard.
+        </p>
+        <ul class="tag-list">
+          <li class="reveal d2">Limited day-to-day access to HR on site</li>
+          <li class="reveal d3">Sensitive concerns went unspoken face-to-face</li>
+          <li class="reveal d4">Feedback captured manually; trends are hard to see</li>
+        </ul>
+      </div>
+      <div class="scene-art reveal d2">
+        <svg viewBox="0 0 340 260">
+          <g class="dash-link"><path d="M 76 66 L 168 128"/></g>
+          <g class="dash-link"><path d="M 266 60 L 168 128"/></g>
+          <g class="dash-link"><path d="M 66 210 L 168 128"/></g>
+
+          <!-- HR node, overwhelmed -->
+          <circle class="hr-halo" cx="168" cy="132" r="30" fill="var(--accent)" opacity=".2"/>
+          <g transform="translate(168,132)">
+            <path d="M -16 40 Q -19 6 -10 -4 Q 0 -11 10 -4 Q 19 6 16 40 Z" class="fig-fill"/>
+            <circle cy="-24" r="13" class="fig-fill"/>
+            <circle cy="-25" cx="-4.5" r="1.4" class="fig-face"/>
+            <circle cy="-25" cx="4.5" r="1.4" class="fig-face"/>
+            <path d="M -12 -24 A 13 13 0 0 1 12 -24" fill="none" stroke="var(--paper)" stroke-width="2"/>
+            <circle cx="-12" cy="-22" r="2.6" class="fig-fill"/>
+            <circle cx="12" cy="-22" r="2.6" class="fig-fill"/>
+          </g>
+          <text x="168" y="192" text-anchor="middle" class="cluster-label" font-weight="700">HR: stretched thin</text>
+
+          <!-- Head office -->
+          <g class="idle-figure f1" transform="translate(76,66)">
+            <path d="M -13 32 Q -15 4 -8 -3 Q 0 -9 8 -3 Q 15 4 13 32 Z" class="fig-fill"/>
+            <circle cy="-18" r="10.5" class="fig-fill"/>
+            <rect x="-11" y="-30" width="22" height="9" rx="4.5" class="fig-fill" opacity=".9"/>
+          </g>
+          <text x="76" y="112" text-anchor="middle" class="cluster-label">Head Office</text>
+
+          <!-- Regional office -->
+          <g class="idle-figure f2" transform="translate(266,60)">
+            <path d="M -13 32 Q -15 4 -8 -3 Q 0 -9 8 -3 Q 15 4 13 32 Z" class="fig-fill"/>
+            <circle cy="-18" r="10.5" class="fig-fill"/>
+          </g>
+          <text x="266" y="106" text-anchor="middle" class="cluster-label">Regional offices</text>
+
+          <!-- Project site: hard hat -->
+          <g class="idle-figure f3" transform="translate(66,210)">
+            <path d="M -13 32 Q -15 4 -8 -3 Q 0 -9 8 -3 Q 15 4 13 32 Z" class="fig-fill"/>
+            <circle cy="-18" r="10.5" class="fig-fill"/>
+            <path d="M -12.5 -24 Q 0 -37 12.5 -24 Z" fill="var(--accent)"/>
+            <rect x="-14" y="-24" width="28" height="4.5" rx="2.25" fill="var(--accent)"/>
+          </g>
+          <text x="66" y="252" text-anchor="middle" class="cluster-label">Project sites</text>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. SOLUTION / FIVE PILLARS -->
+  <section class="scene" id="s3" data-title="The solution">
+    <div class="scene-grid reverse">
+      <div class="scene-text">
+        <p class="eyebrow reveal">The solution</p>
+        <h2 class="scene-title reveal d1">What if technology extended human connection instead of replacing it?</h2>
+        <p class="scene-sub reveal d2">
+          Ubuntu Connect is a human-centred Employee Experience Platform built around five pillars.
+          Three are demonstrated in this story and highlighted in orange.
+        </p>
+      </div>
+      <div class="scene-art reveal d2">
+        <div class="orbit-stage">
+          <div class="orbit-core">Ubuntu<br>Connect</div>
+          <div class="orbit-ring">
+            <div class="orbit-item live" style="transform:rotate(-90deg) translate(150px)">
+              <div class="orbit-item-inner">
+                <div class="orbit-chip"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l18-5v12L3 14v-3z"/><path d="M11 13v4a2 2 0 0 0 4 0"/></svg></div>
+                <span>Anonymous Voice</span>
+                <em class="orbit-live-tag">Live</em>
+              </div>
+            </div>
+            <div class="orbit-item" style="transform:rotate(-18deg) translate(150px)">
+              <div class="orbit-item-inner">
+                <div class="orbit-chip"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 1 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg></div>
+                <span>Wellbeing</span>
+              </div>
+            </div>
+            <div class="orbit-item live" style="transform:rotate(54deg) translate(150px)">
+              <div class="orbit-item-inner">
+                <div class="orbit-chip"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1v-8h3z"/><path d="M3 19a2 2 0 0 0 2 2h1v-8H3z"/></svg></div>
+                <span>HR Connect</span>
+                <em class="orbit-live-tag">Live</em>
+              </div>
+            </div>
+            <div class="orbit-item" style="transform:rotate(126deg) translate(150px)">
+              <div class="orbit-item-inner">
+                <div class="orbit-chip"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></div>
+                <span>Personality Insight</span>
+              </div>
+            </div>
+            <div class="orbit-item live" style="transform:rotate(198deg) translate(150px)">
+              <div class="orbit-item-inner">
+                <div class="orbit-chip"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M7 9h6M7 13h4"/></svg></div>
+                <span>Dashboard &amp; Recognition</span>
+                <em class="orbit-live-tag">Live</em>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. SCENARIO 1: FIONA -->
+  <section class="scene tint" id="s4" data-title="Scenario 1: Fiona">
+    <div class="scene-grid">
+      <div class="scene-text">
+        <p class="eyebrow reveal">Scenario 1: “I have a concern”</p>
+        <h2 class="scene-title reveal d1">Anonymous Employee Voice</h2>
+        <p class="scene-sub reveal d2">
+          Fiona works on a project site and has a concern she isn't ready to put her name to.
+          Ubuntu Connect doesn't decide for her; it gives her the choice.
+        </p>
+        <ul class="tag-list">
+          <li class="reveal d2">Picks a channel, describes it in her own words</li>
+          <li class="reveal d3">Submits anonymously, gets a one-time receipt code</li>
+          <li class="reveal d4">HR can respond without ever seeing who she is</li>
+        </ul>
+      </div>
+      <div class="scene-art reveal d2">
+        <svg viewBox="0 0 340 240">
+          <!-- Fiona -->
+          <g transform="translate(78,150)">
+            <ellipse class="figure-shadow" cx="0" cy="62" rx="30" ry="6"/>
+            <path d="M -20 58 Q -23 12 -12 0 Q 0 -8 12 0 Q 23 12 20 58 Z" class="fig-fill"/>
+            <circle cy="-24" r="16" class="fig-fill"/>
+            <ellipse cx="14" cy="-30" rx="5" ry="9" class="fig-fill" transform="rotate(24 14 -30)"/>
+            <circle cy="-25" cx="-5" r="1.6" class="fig-face"/>
+            <circle cy="-25" cx="5" r="1.6" class="fig-face"/>
+            <path d="M -6 -17 Q 0 -13 6 -17" fill="none" stroke="var(--paper)" stroke-width="2" stroke-linecap="round"/>
+            <rect class="type-hand" x="6" y="4" width="16" height="8" rx="4" fill="var(--accent)"/>
+          </g>
+          <!-- tablet -->
+          <rect x="52" y="150" width="56" height="40" rx="8" class="prop-card"/>
+          <line x1="60" y1="162" x2="96" y2="162" class="prop-line"/>
+          <line x1="60" y1="170" x2="88" y2="170" class="prop-line"/>
+          <rect x="60" y="177" width="30" height="7" rx="3.5" fill="var(--accent)" opacity=".85"/>
+
+          <g class="thought" transform="translate(64,96)">
+            <rect x="-26" y="-20" width="52" height="30" rx="10" class="prop-card"/>
+            <path d="M -6 10 L -12 20 L 2 12 Z" fill="var(--paper)" stroke="var(--line)"/>
+            <path d="M -8 -8 a5 5 0 1 1 0.1 0" fill="none" stroke="var(--ink)" stroke-width="2"/>
+            <rect x="-4" y="-9" width="4" height="7" rx="1" fill="var(--ink)"/>
+            <text x="10" y="-2" text-anchor="middle" font-size="9.5" font-weight="600" fill="var(--ink-soft)">Private</text>
+          </g>
+
+          <g class="receipt-float" transform="translate(108,118)">
+            <rect x="0" y="0" width="86" height="26" rx="8" fill="var(--panel)"/>
+            <circle cx="16" cy="13" r="6" fill="var(--accent)"/>
+            <text x="30" y="17" font-size="10.5" font-weight="700" fill="var(--panel-text)" font-family="Inter, sans-serif">RCPT-7F2K-91XQ</text>
+          </g>
+
+          <g class="report-travel">
+            <circle r="5" fill="var(--accent)"/>
+          </g>
+
+          <!-- HR -->
+          <g transform="translate(270,150)">
+            <ellipse class="figure-shadow" cx="0" cy="62" rx="30" ry="6"/>
+            <path d="M -20 58 Q -23 12 -12 0 Q 0 -8 12 0 Q 23 12 20 58 Z" class="fig-fill"/>
+            <circle cy="-24" r="16" class="fig-fill"/>
+            <path d="M -15 -22 Q 0 -40 15 -22" fill="none" stroke="var(--paper)" stroke-width="2"/>
+            <circle cx="-15" cy="-22" r="2.8" class="fig-fill"/>
+            <circle cx="15" cy="-22" r="2.8" class="fig-fill"/>
+            <circle cy="-25" cx="-5" r="1.6" class="fig-face"/>
+            <circle cy="-25" cx="5" r="1.6" class="fig-face"/>
+            <path d="M -6 -18 Q 0 -14 6 -18" fill="none" stroke="var(--paper)" stroke-width="2" stroke-linecap="round"/>
+          </g>
+          <rect x="244" y="150" width="56" height="40" rx="8" class="prop-card"/>
+          <g class="eye-off-pulse" transform="translate(272,164)">
+            <circle r="8" fill="none" stroke="var(--ink-soft)" stroke-width="1.6"/>
+            <path d="M -6 0 Q 0 -6 6 0 Q 0 6 -6 0 Z" fill="none" stroke="var(--ink-soft)" stroke-width="1.6"/>
+            <line x1="-7" y1="-7" x2="7" y2="7" stroke="var(--ink-soft)" stroke-width="1.6"/>
+          </g>
+          <text x="272" y="188" text-anchor="middle" font-size="8.5" font-weight="600" fill="var(--ink-soft)">identity hidden</text>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. SCENARIO 2: THABO -->
+  <section class="scene" id="s5" data-title="Scenario 2: Thabo">
+    <div class="scene-grid reverse">
+      <div class="scene-text">
+        <p class="eyebrow reveal">Scenario 2: “I just need HR”</p>
+        <h2 class="scene-title reveal d1">HR Connect</h2>
+        <p class="scene-sub reveal d2">
+          Thabo works away from Head Office. He has no complaint; he just needs a conversation.
+          No account, no name, no email. A few clicks and HR is within reach.
+        </p>
+        <ul class="tag-list">
+          <li class="reveal d2">Schedules a private meeting, topic optional</li>
+          <li class="reveal d3">Receives a unique access code, no sign-up</li>
+          <li class="reveal d4">Or connects immediately by call, video or chat</li>
+        </ul>
+      </div>
+      <div class="scene-art reveal d2">
+        <svg viewBox="0 0 340 240">
+          <!-- Thabo waving -->
+          <g transform="translate(72,150)">
+            <ellipse class="figure-shadow" cx="0" cy="62" rx="30" ry="6"/>
+            <path d="M -20 58 Q -23 12 -12 0 Q 0 -8 12 0 Q 23 12 20 58 Z" class="fig-fill"/>
+            <circle cy="-24" r="16" class="fig-fill"/>
+            <rect x="-16.5" y="-38" width="33" height="12" rx="6" class="fig-fill"/>
+            <rect x="-19" y="-29" width="38" height="6" rx="3" class="fig-fill"/>
+            <circle cy="-25" cx="-5" r="1.6" class="fig-face"/>
+            <circle cy="-25" cx="5" r="1.6" class="fig-face"/>
+            <path d="M -6 -17 Q 0 -13 6 -17" fill="none" stroke="var(--paper)" stroke-width="2" stroke-linecap="round"/>
+            <rect class="wave-arm" x="10" y="-10" width="9" height="26" rx="4.5" fill="var(--ink)"/>
+          </g>
+          <text x="72" y="222" text-anchor="middle" class="cluster-label" font-weight="700">Thabo: regional site</text>
+
+          <!-- no account -->
+          <g transform="translate(150,66)">
+            <circle r="14" fill="none" stroke="var(--ink-soft)" stroke-width="1.6"/>
+            <path d="M -6 -2 a6 5 0 1 1 12 0" fill="none" stroke="var(--ink-soft)" stroke-width="1.6"/>
+            <circle cx="0" cy="-5" r="3.6" fill="none" stroke="var(--ink-soft)" stroke-width="1.6"/>
+            <line x1="-9" y1="9" x2="9" y2="-9" stroke="var(--ink-soft)" stroke-width="1.6"/>
+          </g>
+          <text x="150" y="92" text-anchor="middle" font-size="9" font-weight="600" fill="var(--ink-soft)">no account needed</text>
+
+          <!-- calendar -->
+          <g transform="translate(150,150)">
+            <rect x="-24" y="-20" width="48" height="40" rx="7" class="prop-card"/>
+            <rect x="-24" y="-20" width="48" height="11" rx="7" fill="var(--panel)"/>
+            <circle class="cal-highlight" cx="6" cy="4" r="7" fill="var(--accent)"/>
+            <circle cx="-10" cy="4" r="2.4" fill="var(--line)"/>
+            <circle cx="-10" cy="14" r="2.4" fill="var(--line)"/>
+            <circle cx="6" cy="14" r="2.4" fill="var(--line)"/>
+          </g>
+
+          <g class="token-pop" transform="translate(150,206)">
+            <rect x="-38" y="-11" width="76" height="22" rx="8" fill="var(--panel)"/>
+            <circle cx="-22" cy="0" r="5" fill="var(--accent)"/>
+            <text x="-10" y="4" font-size="10" font-weight="700" fill="var(--panel-text)" font-family="Inter, sans-serif">Access code sent</text>
+          </g>
+
+          <!-- call connection -->
+          <g transform="translate(258,120)">
+            <circle class="ring-wave rw1" r="20"/>
+            <circle class="ring-wave rw2" r="20"/>
+            <circle r="17" class="fig-fill"/>
+            <circle cy="-1" cx="-5" r="1.6" class="fig-face"/>
+            <circle cy="-1" cx="5" r="1.6" class="fig-face"/>
+          </g>
+          <text x="258" y="152" text-anchor="middle" font-size="9" font-weight="600" fill="var(--ink-soft)">HR</text>
+          <path d="M 240 120 L 210 120" stroke="var(--line)" stroke-width="2" stroke-dasharray="3 4"/>
+          <text x="258" y="88" text-anchor="middle" font-size="9" font-weight="700" fill="var(--accent-strong)">connected, privately</text>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. DASHBOARD -->
+  <section class="scene tint" id="s6" data-title="Scenario 3: the dashboard">
+    <div class="scene-grid">
+      <div class="scene-text">
+        <p class="eyebrow reveal">Scenario 3: the bird's-eye view</p>
+        <h2 class="scene-title reveal d1">The Ubuntu Connect Dashboard</h2>
+        <p class="scene-sub reveal d2">
+          Every voice becomes structured insight, with themes and trends HR and leadership can act on
+          early, while individual confidentiality stays protected throughout.
+        </p>
+        <p class="punch reveal d3">Voice&nbsp;&rarr;&nbsp;Visibility&nbsp;&rarr;&nbsp;Insight.</p>
+      </div>
+      <div class="scene-art reveal d2">
+        <svg viewBox="0 0 320 260">
+          <!-- leadership figure -->
+          <g transform="translate(160,46)">
+            <path d="M -13 30 Q -15 4 -8 -3 Q 0 -9 8 -3 Q 15 4 13 30 Z" class="fig-fill"/>
+            <path d="M 0 -3 L -4.5 5 L 0 15 L 4.5 5 Z" fill="var(--accent)"/>
+            <circle cy="-18" r="10.5" class="fig-fill"/>
+          </g>
+          <text x="160" y="86" text-anchor="middle" class="cluster-label" font-weight="700">Leadership / EXCO</text>
+
+          <!-- dashboard card -->
+          <rect x="70" y="98" width="180" height="96" rx="12" class="prop-card"/>
+          <text x="84" y="118" font-size="9.5" font-weight="700" fill="var(--ink-soft)" letter-spacing=".04em">HR INSIGHT: 6 MONTHS</text>
+          <g transform="translate(84,180)">
+            <rect class="bar" x="0" y="-52" width="14" height="52" fill="var(--line)"/>
+            <rect class="bar" x="22" y="-40" width="14" height="40" fill="var(--line)" style="animation-delay:.05s"/>
+            <rect class="bar" x="44" y="-64" width="14" height="64" fill="var(--line)" style="animation-delay:.1s"/>
+            <rect class="bar" x="66" y="-34" width="14" height="34" fill="var(--line)" style="animation-delay:.15s"/>
+            <rect class="bar" x="88" y="-58" width="14" height="58" fill="var(--line)" style="animation-delay:.2s"/>
+            <rect class="bar" x="110" y="-70" width="14" height="70" fill="var(--line)" style="animation-delay:.25s"/>
+            <path class="trend-path" d="M 7 -30 L 29 -22 L 51 -40 L 73 -18 L 95 -36 L 117 -46" fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>
+
+          <!-- rising signal from the crowd -->
+          <g transform="translate(160,206)">
+            <circle class="rise-dot" r="4" fill="var(--accent)" style="animation-delay:0s"/>
+            <circle class="rise-dot" r="4" fill="var(--accent)" cx="-14" style="animation-delay:.5s"/>
+            <circle class="rise-dot" r="4" fill="var(--accent)" cx="14" style="animation-delay:1s"/>
+          </g>
+
+          <!-- little crowd at base -->
+          <g transform="translate(120,232)"><circle r="6" cy="-2" class="fig-fill"/><path d="M -8 15 Q 0 0 8 15 Z" class="fig-fill"/></g>
+          <g transform="translate(160,238)"><circle r="6" cy="-2" class="fig-fill"/><path d="M -8 15 Q 0 0 8 15 Z" class="fig-fill"/></g>
+          <g transform="translate(200,232)"><circle r="6" cy="-2" class="fig-fill"/><path d="M -8 15 Q 0 0 8 15 Z" class="fig-fill"/></g>
+          <text x="160" y="256" text-anchor="middle" class="cluster-label">every voice, counted</text>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. VALUE -->
+  <section class="scene" id="s7" data-title="The value">
+    <div class="scene-grid" style="grid-template-columns:1fr;">
+      <div class="scene-text" style="max-width:640px;">
+        <p class="eyebrow reveal">Why it matters</p>
+        <h2 class="scene-title reveal d1">Not technology for technology's sake.</h2>
+      </div>
+      <div class="value-grid">
+        <div class="value-card reveal d1">
+          <div class="value-icon"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+          <h3>Employees</h3>
+          <p>Greater accessibility, more channels, a more connected experience.</p>
+        </div>
+        <div class="value-card reveal d2">
+          <div class="value-icon"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1v-8h3z"/><path d="M3 19a2 2 0 0 0 2 2h1v-8H3z"/></svg></div>
+          <h3>HR</h3>
+          <p>Greater visibility, structured engagement, earlier signal on trends.</p>
+        </div>
+        <div class="value-card reveal d3">
+          <div class="value-icon"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.4 6.9L22 9.3l-5.6 4.7L18 22l-6-4.2L6 22l1.6-8-5.6-4.7 7.6-.4z"/></svg></div>
+          <h3>The organisation</h3>
+          <p>Stronger engagement, accountability, governance and culture.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8. CLOSING -->
+  <section class="scene closing-scene" id="s8" data-title="Ubuntu">
+    <div class="closing-inner reveal">
+      <div class="unity-ring">
+        <div class="unity-core">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--accent-ink)" stroke-width="2"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 1 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>
+        </div>
+        <span class="unity-dot" style="--i:0"><svg viewBox="0 0 30 30"><circle r="6" cy="10" cx="15" fill="var(--panel-text)"/><path d="M 5 30 Q 15 12 25 30 Z" fill="var(--panel-text)"/></svg></span>
+        <span class="unity-dot" style="--i:1"><svg viewBox="0 0 30 30"><circle r="6" cy="10" cx="15" fill="var(--accent)"/><path d="M 5 30 Q 15 12 25 30 Z" fill="var(--accent)"/></svg></span>
+        <span class="unity-dot" style="--i:2"><svg viewBox="0 0 30 30"><circle r="6" cy="10" cx="15" fill="var(--panel-text)"/><path d="M 5 30 Q 15 12 25 30 Z" fill="var(--panel-text)"/></svg></span>
+        <span class="unity-dot" style="--i:3"><svg viewBox="0 0 30 30"><circle r="6" cy="10" cx="15" fill="var(--panel-text)"/><path d="M 5 30 Q 15 12 25 30 Z" fill="var(--panel-text)"/></svg></span>
+        <span class="unity-dot" style="--i:4"><svg viewBox="0 0 30 30"><circle r="6" cy="10" cx="15" fill="var(--accent)"/><path d="M 5 30 Q 15 12 25 30 Z" fill="var(--accent)"/></svg></span>
+        <span class="unity-dot" style="--i:5"><svg viewBox="0 0 30 30"><circle r="6" cy="10" cx="15" fill="var(--panel-text)"/><path d="M 5 30 Q 15 12 25 30 Z" fill="var(--panel-text)"/></svg></span>
+        <span class="unity-dot" style="--i:6"><svg viewBox="0 0 30 30"><circle r="6" cy="10" cx="15" fill="var(--panel-text)"/><path d="M 5 30 Q 15 12 25 30 Z" fill="var(--panel-text)"/></svg></span>
+        <span class="unity-dot" style="--i:7"><svg viewBox="0 0 30 30"><circle r="6" cy="10" cx="15" fill="var(--accent)"/><path d="M 5 30 Q 15 12 25 30 Z" fill="var(--accent)"/></svg></span>
+      </div>
+      <p class="eyebrow closing-eyebrow">Ubuntu</p>
+      <h2 class="closing-headline">“I am because we are.”</h2>
+      <p class="closing-sub">
+        When employees feel heard, they engage differently. When they feel supported, they contribute
+        differently. When they feel connected, they build differently.
+      </p>
+      <p class="closing-final">One company &middot; One culture &middot; One employee experience</p>
+      <button class="replay-btn" onclick="jump('s1')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+        Watch again
+      </button>
+    </div>
+  </section>
+
+</main>
+
+<script>
+  const scenes = Array.from(document.querySelectorAll('.scene[id]'));
+  const rail = document.getElementById('rail');
+  const counter = document.getElementById('counter');
+  const topbar = document.querySelector('.topbar');
+
+  scenes.forEach((sec, i) => {
+    const dot = document.createElement('button');
+    dot.className = 'rail-dot';
+    dot.setAttribute('aria-label', sec.dataset.title || ('Scene ' + (i + 1)));
+    dot.addEventListener('click', () => jump(sec.id));
+    rail.appendChild(dot);
+  });
+  const dots = Array.from(rail.children);
+
+  function jump(id){
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  window.jump = jump;
+
+  const revealObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting){
+        entry.target.classList.add('in-view');
+        revealObserver.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.2 });
+  document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+
+  const sceneObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting){
+        const idx = scenes.indexOf(entry.target);
+        dots.forEach(d => d.classList.remove('active'));
+        if (dots[idx]) dots[idx].classList.add('active');
+        counter.textContent = String(idx + 1).padStart(2,'0') + ' / ' + String(scenes.length).padStart(2,'0');
+        topbar.classList.toggle('on-dark', entry.target.classList.contains('closing-scene'));
+      }
+    });
+  }, { rootMargin: '-45% 0px -45% 0px', threshold: 0 });
+  scenes.forEach(s => sceneObserver.observe(s));
+</script>
